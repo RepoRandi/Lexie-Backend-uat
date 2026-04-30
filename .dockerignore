@@ -1,0 +1,62 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# Cache directories (mounted as volumes at runtime)
+# These are excluded from build context to avoid permission issues and reduce build size
+.cache/
+**/.cache/
+services/**/.cache/
+**/services/**/.cache/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Test files
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+
+# Git
+.git/
+.gitignore
+
+# Documentation (optional - remove if you want docs in image)
+*.md
+!README.md
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+

@@ -1,0 +1,47 @@
+version: v0.1
+testId: lexie-backend-load-test
+testName: Lexie Backend Load Test
+testPlan: lexie-load-test.jmx
+description: Load test for Lexie Word Add-in Backend API endpoints
+engineInstances: 1
+
+configurationFiles:
+  - lexie-load-test.jmx
+
+failureCriteria:
+  # Average response time for health check should be under 2 seconds
+  - avg(response_time_ms) > 2000, GetRequest, /api/health
+  # Error rate should be below 10%
+  - percentage(error) > 10
+  # 90th percentile response time should be under 30 seconds (AI endpoints are slow)
+  - p90(response_time_ms) > 30000
+
+autoStop:
+  errorPercentage: 80
+  timeWindow: 60
+
+env:
+  - name: TARGET_HOST
+    value: wordaddinbackend-fbbfhpgwc0gbdpe6.southeastasia-01.azurewebsites.net
+  - name: TARGET_PORT
+    value: "443"
+  - name: PROTOCOL
+    value: https
+  - name: THREADS
+    value: "10"
+  - name: RAMP_UP
+    value: "30"
+  - name: DURATION
+    value: "120"
+  - name: LOOP_COUNT
+    value: "-1"
+  # - name: IPOS_HOST
+  #   value: ipos-service-uat.proudrock-c05068ce.southeastasia.azurecontainerapps.io
+
+secrets:
+  - name: AZURE_TENANT_ID
+    value: https://your-keyvault.vault.azure.net/secrets/azure-tenant-id
+  - name: AZURE_CLIENT_ID
+    value: https://your-keyvault.vault.azure.net/secrets/azure-client-id
+  - name: AZURE_CLIENT_SECRET
+    value: https://your-keyvault.vault.azure.net/secrets/azure-client-secret

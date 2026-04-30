@@ -1,0 +1,53 @@
+# Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
+# More GitHub Actions for Azure: https://github.com/Azure/actions
+
+name: Build and deploy container app to Azure Web App - lexieBackendUat
+
+on:
+  push:
+    branches:
+      - uat
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read #This is required for actions/checkout
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Log in to container registry
+        uses: docker/login-action@v2
+        with:
+          registry: analystregistry1.azurecr.io/
+          username: ${{ secrets.AZUREAPPSERVICE_CONTAINERUSERNAME_46571C778DB74999A9E5F7B8AE3AA4ED }}
+          password: ${{ secrets.AZUREAPPSERVICE_CONTAINERPASSWORD_C66C85EE077540B4A30953E18BA004FF }}
+
+      - name: Build and push container image to registry
+        uses: docker/build-push-action@v3
+        with:
+          context: .
+          push: true
+          tags: analystregistry1.azurecr.io/${{ secrets.AZUREAPPSERVICE_CONTAINERUSERNAME_46571C778DB74999A9E5F7B8AE3AA4ED }}/lexiebackenduat:${{ github.sha }}
+          file: ./Dockerfile
+
+  deploy:
+    runs-on: ubuntu-latest
+    
+    needs: build
+    
+    steps:
+      
+      - name: Deploy to Azure Web App
+        id: deploy-to-webapp
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'lexieBackendUat'
+          slot-name: 'Production'
+          images: 'analystregistry1.azurecr.io/${{ secrets.AZUREAPPSERVICE_CONTAINERUSERNAME_46571C778DB74999A9E5F7B8AE3AA4ED }}/lexiebackenduat:${{ github.sha }}'
+          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_D85279994B684FBAB2392A8C089500E8 }}

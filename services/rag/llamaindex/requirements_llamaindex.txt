@@ -1,0 +1,8 @@
+# LlamaIndex RAG Dependencies (Vertex + Chroma only)
+llama-index==0.10.25
+llama-index-core==0.10.25
+llama-index-llms-vertex==0.1.6
+llama-index-vector-stores-chroma==0.1.6
+chromadb==0.4.22
+google-genai
+google-cloud-aiplatform 

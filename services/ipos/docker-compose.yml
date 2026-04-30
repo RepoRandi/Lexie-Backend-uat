@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  ipos-service:
+    build:
+      context: ../..
+      dockerfile: services/ipos/Dockerfile
+    container_name: ipos-service
+    ports:
+      - "8006:8006"
+    environment:
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - LOAD_SPECS_IN_DEV=${LOAD_SPECS_IN_DEV:-true}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,https://localhost:3000}
+    volumes:
+      # Mount .cache directory to persist embeddings cache
+      - ./.cache:/app/.cache
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8006/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+

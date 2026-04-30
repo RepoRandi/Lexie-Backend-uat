@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  rag-service:
+    build:
+      context: ../..
+      dockerfile: services/rag/Dockerfile
+    container_name: rag-service
+    ports:
+      - "8005:8005"
+    environment:
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,https://localhost:3000}
+      - GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT}
+      - GOOGLE_CLOUD_LOCATION=${GOOGLE_CLOUD_LOCATION}
+      - CORPUS_NAME=${CORPUS_NAME}
+      - RAG_ENABLED=${RAG_ENABLED:-false}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8005/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+

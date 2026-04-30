@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pydantic
+python-dotenv
+google-genai
+google-cloud-aiplatform
+google-auth
+python-docx
+

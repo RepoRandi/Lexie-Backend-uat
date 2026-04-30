@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  text-calculation-service:
+    build:
+      context: ../..
+      dockerfile: services/text_calculation/Dockerfile
+    container_name: text-calculation-service
+    ports:
+      - "8003:8003"
+    environment:
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,https://localhost:3000}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+

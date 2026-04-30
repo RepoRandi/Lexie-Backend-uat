@@ -1,0 +1,51 @@
+name: Build and deploy transcription processor job
+
+on:
+  push:
+    branches: [ "uat" ]
+
+env:
+  ACR_NAME: analystRegistry1
+  ACR_LOGIN_SERVER: analystregistry1.azurecr.io
+  IMAGE_NAME: transcription-processor
+  RESOURCE_GROUP: resource-group-1
+  CONTAINERAPPS_JOB_NAME: transcription-processor
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Azure CLI version
+        run: az version
+
+      - name: Log in to ACR
+        run: az acr login --name $ACR_NAME
+
+      - name: Build and push image
+        run: |
+            IMAGE_TAG=${GITHUB_SHA}
+            docker build -f transcribe/Dockerfile -t $ACR_LOGIN_SERVER/transcription-processor:$IMAGE_TAG ./transcribe
+            docker push $ACR_LOGIN_SERVER/transcription-processor:$IMAGE_TAG
+            echo "IMAGE_TAG=$IMAGE_TAG" >> $GITHUB_ENV
+
+      - name: Update Container Apps Job image
+        run: |
+          az containerapp job update \
+            --name $CONTAINERAPPS_JOB_NAME \
+            --resource-group $RESOURCE_GROUP \
+            --image $ACR_LOGIN_SERVER/$IMAGE_NAME:$IMAGE_TAG

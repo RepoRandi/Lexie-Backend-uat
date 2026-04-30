@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+pydantic
+python-dotenv
+supabase
+google-genai
+numpy
+scikit-learn
+sentence-transformers
+python-multipart

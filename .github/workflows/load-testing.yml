@@ -1,0 +1,108 @@
+name: Azure Load Testing
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'Load test profile'
+        required: true
+        default: 'smoke'
+        type: choice
+        options:
+          - smoke
+          - standard
+          - stress
+          - spike
+      target:
+        description: 'Target environment'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - uat
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  LOAD_TEST_RESOURCE: lexie-load-testing
+  LOAD_TEST_RESOURCE_GROUP: lexie-rg-uat
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    name: Run Load Test (${{ inputs.profile }} on ${{ inputs.target }})
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Set target variables
+        id: target
+        run: |
+          if [ "${{ inputs.target }}" == "uat" ]; then
+            echo "host=lexiebackenduat-d5a0c8h0eahrcddp.southeastasia-01.azurewebsites.net" >> $GITHUB_OUTPUT
+          else
+            echo "host=wordaddinbackend-fbbfhpgwc0gbdpe6.southeastasia-01.azurewebsites.net" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Set load profile
+        id: profile
+        run: |
+          case "${{ inputs.profile }}" in
+            smoke)
+              echo "threads=2" >> $GITHUB_OUTPUT
+              echo "ramp_up=5" >> $GITHUB_OUTPUT
+              echo "duration=30" >> $GITHUB_OUTPUT
+              ;;
+            standard)
+              echo "threads=10" >> $GITHUB_OUTPUT
+              echo "ramp_up=30" >> $GITHUB_OUTPUT
+              echo "duration=120" >> $GITHUB_OUTPUT
+              ;;
+            stress)
+              echo "threads=50" >> $GITHUB_OUTPUT
+              echo "ramp_up=60" >> $GITHUB_OUTPUT
+              echo "duration=300" >> $GITHUB_OUTPUT
+              ;;
+            spike)
+              echo "threads=100" >> $GITHUB_OUTPUT
+              echo "ramp_up=10" >> $GITHUB_OUTPUT
+              echo "duration=180" >> $GITHUB_OUTPUT
+              ;;
+          esac
+
+      - name: Run Load Test
+        uses: azure/load-testing@v1
+        with:
+          loadTestConfigFile: 'Lexie Add-in/Backend/load-testing/load-test-config.yaml'
+          loadTestResource: ${{ env.LOAD_TEST_RESOURCE }}
+          resourceGroup: ${{ env.LOAD_TEST_RESOURCE_GROUP }}
+          env: |
+            [
+              { "name": "TARGET_HOST", "value": "${{ steps.target.outputs.host }}" },
+              { "name": "TARGET_PORT", "value": "443" },
+              { "name": "PROTOCOL", "value": "https" },
+              { "name": "THREADS", "value": "${{ steps.profile.outputs.threads }}" },
+              { "name": "RAMP_UP", "value": "${{ steps.profile.outputs.ramp_up }}" },
+              { "name": "DURATION", "value": "${{ steps.profile.outputs.duration }}" },
+              { "name": "LOOP_COUNT", "value": "-1" },
+              { "name": "IPOS_HOST", "value": "${{ steps.target.outputs.ipos_host }}" },
+              { "name": "AZURE_TENANT_ID", "value": "${{ secrets.LOAD_TEST_TENANT_ID }}" },
+              { "name": "AZURE_CLIENT_ID", "value": "${{ secrets.LOAD_TEST_CLIENT_ID }}" },
+              { "name": "AZURE_CLIENT_SECRET", "value": "${{ secrets.LOAD_TEST_CLIENT_SECRET }}" }
+            ]
+
+      - name: Upload Results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: load-test-results-${{ inputs.profile }}-${{ inputs.target }}
+          path: ${{ github.workspace }}/loadTest

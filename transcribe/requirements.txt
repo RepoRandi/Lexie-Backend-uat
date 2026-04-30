@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-multipart
+supabase
+google-cloud-storage
+replicate
+python-dotenv
+requests
+azure-identity
